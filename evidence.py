@@ -64,7 +64,7 @@ def pose_scores(kind, rows, people, fps):
     return scores
 
 
-def refine(text, scores, meta, regions, people, encode):
+def refine(text, scores, meta, regions, people, encode, actions=None):
     if re.search(r'\b(?:after|once|before)\b',text,re.I):
         return scores
     kind = None
@@ -73,7 +73,7 @@ def refine(text, scores, meta, regions, people, encode):
     elif re.search(r'\b(?:(?:get(?:s|ting)?|stand(?:s|ing)?|stood|got) up|ris(?:e|es|ing) from)\b',text,re.I):
         kind = 'rise'
     if kind:
-        evidence = pose_scores(kind,meta["frames"],people,meta["fps"])
+        evidence = actions[kind] if actions is not None else pose_scores(kind,meta["frames"],people,meta["fps"])
         if evidence.max() < .2:
             return scores
         # Keep the strongest semantic scene, then choose an action within it.

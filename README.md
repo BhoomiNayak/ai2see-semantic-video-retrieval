@@ -1,14 +1,26 @@
-# Stage 3 | When to return NOT_FOUND
+# Stage 4 | Semantic video retrieval
 
-Use the setup and CLI below with the four clips. Build a new index for Stage 3.
-The recorded search reused the frozen Stage 2 vectors, detections and poses and
-added color observations from the same 480 frames after checking every timestamp.
-A fresh build computes all of these in one pass. Search requires no videos.
+[Results and failure analysis](REPORT.md) cover all 24 public requests. Rebuild
+the index before searching. Stage 4 requires the action arrays in actions.npz.
+No footage is needed at query time. The comparison uses the unchanged Stage 3
+run in stage3_baseline/. See STAGE3.md and EXPERIMENTS.md for earlier work.
 
-See [Stage 3 results and calibration](STAGE3.md). The frozen 20-query run is in
-stage2_baseline/. The older baseline/ folder is the Stage 1 run on 13 queries.
-Run compare.py after rendering the new contact sheet to compare Stage 2 and 3.
-The historical Stage 2 comparison can be reproduced at its original commit.
+## Reproduce the timings
+
+Run from the solution root with the same local model files and four videos.
+Use a new, empty output directory for each build. In PowerShell, run
+
+    New-Item -ItemType Directory measurements
+    Copy-Item queries.json measurements
+    python build_bench.py measurements videos
+    python search_bench.py measurements
+
+This writes build.json, benchmarks.json, answers.json and the raw repetitions
+under measurements. For the baseline, use a separate checkout of the revision
+in stage3_baseline/commit.txt with these two wrappers and the same 24-query file.
+Each wrapper imports the implementation from the current working directory.
+Keep the measurements folder local. To compare the two runs visually, use
+the regular commands below in order.
 
 
 ## Setup and commands

@@ -2,6 +2,7 @@ import re
 from temporal import constraints
 from evidence import refine
 from support import check
+from sequence import ordered, recovery_target, rank_recovery
 from time import perf_counter
 import numpy as np
 from main import read, save, unit, MODEL, REV
@@ -14,11 +15,14 @@ def search(args, model, proc):
     if (meta["model"], meta["revision"]) != (MODEL, REV) or len(rows) != len(vectors):
         raise ValueError("Index does not match encoder or metadata")
     regions = np.load(args.index / "regions.npy", allow_pickle=False)
-    people = [[np.asarray(p) for p in frame] for frame in read(args.index/"poses.json")]
-    if len(people) != len(rows) or len(regions) != len(rows):
+    if len(regions) != len(rows):
         raise ValueError("Detail index is incomplete")
     if len(meta.get("colors",[])) != len(rows):
         raise ValueError("Rebuild the index with Stage 3 color evidence")
+    with np.load(args.index/"actions.npz",allow_pickle=False) as store:
+        actions = {k:store[k] for k in ("rise","reach","exchange","recovery")}
+    if any(x.shape!=(len(rows),) for x in actions.values()):
+        raise ValueError("Action features are misaligned")
     queries = read(args.queries)
 
     def encode(texts):
@@ -32,14 +36,19 @@ def search(args, model, proc):
         start = perf_counter()
         text = q["text"].strip()
         match = constraints(text, rows, meta["detections"])
-        if match is None:
+        end_state = recovery_target(text)
+        if end_state:
+            scores = rank_recovery(text,end_state,actions["recovery"],vectors,encode)
+        elif match is None:
             scores = rank(text, rows, vectors, encode)
+            if re.search(r"\b(?:before|after)\b", text, re.I):
+                scores = ordered(text,scores,meta)
         else:
             target, allowed = match
             print("Motion candidates:", int(allowed.sum()))
             scores = np.where(allowed, vectors @ encode([target])[0], -np.inf)
-        scores = refine(text,scores,meta,regions,people,encode)
-        scores = check(text,scores,meta,vectors,regions,people,encode)
+        scores = refine(text,scores,meta,regions,None,encode,actions)
+        scores = check(text,scores,meta,vectors,regions,None,encode,actions)
         if not np.isfinite(scores).any():
             answers.append(dict(id=q["id"],status="NOT_FOUND"))
             print(q["id"], "NOT_FOUND", round((perf_counter()-start)*1000,2), "ms")
@@ -65,4 +74,6 @@ def rank(text, rows, vectors, encode):
         ids = np.flatnonzero(clips == clip)
         boundary = sims[ids,1:].argmax(axis=0).max()
         scores[ids[:boundary+1]] = -np.inf
+    if re.search(r"\barriv\w*\b",parts[1],re.I):
+        return scores
     return scores if np.isfinite(scores).any() else sims[:,0]

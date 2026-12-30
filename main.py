@@ -100,10 +100,19 @@ def build(args, model, proc):
     args.out.mkdir(parents=True, exist_ok=True)
     np.save(args.out / "vectors.npy", np.concatenate(blocks))
     details.write(args.out)
+    from evidence import pose_scores
+    from support import handoff
+    from sequence import recovery
+    people = [[np.asarray(p) for p in frame] for frame in details.people]
+    np.savez(args.out / "actions.npz",
+             recovery=recovery(rows,people),
+             reach=pose_scores("reach",rows,people,args.fps),
+             rise=pose_scores("rise",rows,people,args.fps),
+             exchange=np.array([handoff(frame) for frame in people]))
     meta = dict(model=MODEL, revision=REV, device=DEVICE, fps=args.fps, pad=args.pad, frames=rows, colors=colors, detections=detections, detector="yolo11s.pt")
     save(args.out / "meta.json", meta)
     print(len(rows), "frames", time.perf_counter()-start, "seconds",
-          sum((args.out / n).stat().st_size for n in ["vectors.npy","meta.json","regions.npy","poses.json"]), "bytes")
+          sum((args.out / n).stat().st_size for n in ["vectors.npy","meta.json","regions.npy","poses.json","actions.npz"]), "bytes")
 
 
 @torch.inference_mode()

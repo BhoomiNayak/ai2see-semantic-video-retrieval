@@ -30,3 +30,16 @@ assert len(poses) == len(rows)
 assert np.allclose(np.linalg.norm(regions,axis=2),1,atol=1e-5)
 assert all(np.asarray(p).shape == (17,3) for frame in poses for p in frame)
 print("Passed: per-frame tile embeddings and COCO keypoint dimensions.")
+
+# Check each cached value against the original frame-wise computation.
+from evidence import pose_scores
+from support import handoff
+from sequence import recovery
+meta = load('index/meta.json')
+people = [[np.asarray(p) for p in frame] for frame in poses]
+with np.load('index/actions.npz',allow_pickle=False) as actions:
+    np.testing.assert_array_equal(actions["recovery"],recovery(rows,people))
+    for kind in ('rise','reach'):
+        np.testing.assert_array_equal(actions[kind],pose_scores(kind,rows,people,meta['fps']))
+    np.testing.assert_array_equal(actions['exchange'],[handoff(frame) for frame in people])
+print("Passed: all cached actions match direct computation.")

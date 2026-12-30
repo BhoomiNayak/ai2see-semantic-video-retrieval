@@ -54,7 +54,7 @@ def object_mask(text,meta):
                      for frame in meta['colors']])
 
 
-def check(text,scores,meta,vectors,regions,people,encode):
+def check(text,scores,meta,vectors,regions,people,encode,actions=None):
     text = text.lower().strip(' .?!')
     if re.search(r'\b(after|once|before)\b',text):
         return scores
@@ -73,8 +73,8 @@ def check(text,scores,meta,vectors,regions,people,encode):
     scores = np.where(allowed,scores,-np.inf)
     if re.search(r'\b(?:exchange|exchanging|handoff|handing|hands over|passing to)\b',text) and allowed.any():
         winner = meta['frames'][scores.argmax()][0]
-        pair = np.array([handoff(frame) if clip==winner else 0.
-                         for (clip,_),frame in zip(meta['frames'],people)])
+        pair = actions["exchange"] if actions is not None else np.array([handoff(f) for f in people])
+        pair = np.where([v==winner for v,_ in meta["frames"]],pair,0.)
         scores = np.where(pair>=.1, .25*(vectors @ encode([text])[0])+.75*pair, -np.inf)
         scores[~allowed] = -np.inf
     return scores

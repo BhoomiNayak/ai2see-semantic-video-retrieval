@@ -1,0 +1,18 @@
+{
+  "reach": {
+    "recompute_ms": 227.0450000069104,
+    "cached_copy_ms": 0.008000002708286047
+  },
+  "rise": {
+    "recompute_ms": 68.92549997428432,
+    "cached_copy_ms": 0.007099995855242014
+  },
+  "recovery": {
+    "recompute_ms": 37.07760001998395,
+    "cached_copy_ms": 0.005400041118264198
+  },
+  "exchange": {
+    "recompute_ms": 308.39239998022094,
+    "cached_copy_ms": 0.005299982149153948
+  }
+}
