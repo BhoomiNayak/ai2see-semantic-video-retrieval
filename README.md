@@ -1,4 +1,17 @@
-# Stage 2 | Search for details
+# Stage 3 | When to return NOT_FOUND
+
+Use the setup and CLI below with the four clips. Build a new index for Stage 3.
+The recorded search reused the frozen Stage 2 vectors, detections and poses and
+added color observations from the same 480 frames after checking every timestamp.
+A fresh build computes all of these in one pass. Search requires no videos.
+
+See [Stage 3 results and calibration](STAGE3.md). The frozen 20-query run is in
+stage2_baseline/. The older baseline/ folder is the Stage 1 run on 13 queries.
+Run compare.py after rendering the new contact sheet to compare Stage 2 and 3.
+The historical Stage 2 comparison can be reproduced at its original commit.
+
+
+## Setup and commands
 
 Use Python 3.11 and a virtual environment. Install the PyTorch build appropriate for your platform, then run the commands below. The first run downloads OpenAI CLIP ViT-B/16 from Hugging Face. Model revision 57c216476eefef5ab752ec549e440a49ae4ae5f3. The local run used the same files in weights/ on an RTX 4050 Laptop (6 GB), PyTorch 2.5.1+cu121, CUDA FP16 inference and FP32 normalization. CPU uses FP32.
 
@@ -12,7 +25,7 @@ Use Python 3.11 and a virtual environment. Install the PyTorch build appropriate
 
 Supply MP4s named by clip ID. Search reads only the saved vectors, metadata, model and queries. Use the supplied four clips together. The comparison uses the included query IDs and frozen results. The two main commands also accept other paths, IDs and texts. Keep footage and model files out of Git. See CREDIT.txt and CREDIT_stage2.txt for MEVA attribution, including the source of the frames in the contact sheet.
 
-## Reproducing the comparison
+## Historical Stage 2 comparison (at the Stage 2 commit)
 
 The baseline folder contains the unchanged Stage 1 predictions on all four clips, full-frame contact sheet, commit ID and manual review. To reproduce the baseline, check out that revision in another folder and run the same index and search commands with the four clips and combined queries. Use a separate index folder for each revision. The Stage 2 CLI reads additional regional embeddings and pose information. Rebuild older indexes.
 

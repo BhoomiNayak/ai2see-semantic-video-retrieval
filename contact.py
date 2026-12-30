@@ -12,6 +12,10 @@ def render(folder, answers, out):
     font = ImageFont.load_default(size=21)
     for i, a in enumerate(items):
         x, y = 640*(i%2), 408*(i//2)
+        if a["status"] == "NOT_FOUND":
+            pen.text((x+14,y+13),a["id"]+"    /    NOT_FOUND",font=font,fill="#B3ECE2")
+            pen.text((x+175,y+200),"No supporting frame",font=font,fill="#CCD6E2")
+            continue
         with av.open(str(folder / (a["video_id"] + ".mp4"))) as c:
             stream = c.streams.video[0]
             origin = next(c.decode(stream)).pts

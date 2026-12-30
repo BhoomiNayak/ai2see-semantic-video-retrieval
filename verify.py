@@ -13,6 +13,9 @@ queries = load("queries.json")
 answers = load("answers.json")
 assert [a["id"] for a in answers] == [q["id"] for q in queries]
 for a in answers:
+    if a["status"] == "NOT_FOUND":
+        assert set(a) == {"id","status"}
+        continue
     assert set(a) == {"id","status","video_id","time_s","score"}
     assert a["status"] == "FOUND"
     assert any(v == a["video_id"] and abs(t-a["time_s"]) < 1e-6 for v,t in rows)

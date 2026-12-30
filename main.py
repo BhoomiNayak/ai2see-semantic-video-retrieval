@@ -61,6 +61,8 @@ def build(args, model, proc):
     detector = YOLO("weights/yolo11s.pt")
     from details import Details
     details = Details()
+    from colors import observe
+    colors = []
     detections = []
     rows, batch, blocks = [], [], []
     def flush():
@@ -72,6 +74,7 @@ def build(args, model, proc):
                                 *[round(v,5) for v in box]]
                                for cls,conf,box in zip(boxes.cls.tolist(), boxes.conf.tolist(),
                                                       boxes.xywhn.tolist())])
+        colors.extend(observe(im, boxes) for im,boxes in zip(batch, detections[-len(batch):]))
         views = [ImageOps.pad(im, (224,224), color=(123,117,104)) for im in batch] if args.pad else batch
         inputs = proc(images=views, return_tensors="pt").pixel_values.to(DEVICE, dtype=model.dtype)
         blocks.append(unit(model.get_image_features(pixel_values=inputs)))
@@ -97,7 +100,7 @@ def build(args, model, proc):
     args.out.mkdir(parents=True, exist_ok=True)
     np.save(args.out / "vectors.npy", np.concatenate(blocks))
     details.write(args.out)
-    meta = dict(model=MODEL, revision=REV, device=DEVICE, fps=args.fps, pad=args.pad, frames=rows, detections=detections, detector="yolo11s.pt")
+    meta = dict(model=MODEL, revision=REV, device=DEVICE, fps=args.fps, pad=args.pad, frames=rows, colors=colors, detections=detections, detector="yolo11s.pt")
     save(args.out / "meta.json", meta)
     print(len(rows), "frames", time.perf_counter()-start, "seconds",
           sum((args.out / n).stat().st_size for n in ["vectors.npy","meta.json","regions.npy","poses.json"]), "bytes")

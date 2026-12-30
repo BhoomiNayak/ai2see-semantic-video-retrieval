@@ -16,7 +16,7 @@ def paired(folder):
 
 
 def compare():
-    old, new = paired(Path('baseline')), paired(Path('.'))
+    old, new = paired(Path('stage2_baseline')), paired(Path('.'))
     queries = json.loads(Path('queries.json').read_text())
     assert old.keys() == new.keys() == {q['id'] for q in queries}
     font = ImageFont.load_default(size=19)
@@ -31,10 +31,11 @@ def compare():
         for j,source in enumerate((old,new)):
             a,tile=source[key]
             page.paste(tile,(8+j*640,y+70))
-            label='Baseline' if not j else 'Stage 2'
-            draw.text((10+j*640,y+39),f"{label}    {a['video_id']}   {a['time_s']:g} s",font=font,
+            label='Stage 2' if not j else 'Stage 3'
+            value = "NOT_FOUND" if a["status"]=="NOT_FOUND" else f"{a['video_id']}   {a['time_s']:g} s"
+            draw.text((10+j*640,y+39),f"{label}    {value}",font=font,
                       fill='#ffc799' if not j else '#99edda')
-        if any(old[key][0][field]!=new[key][0][field] for field in ('video_id','time_s')):
+        if any(old[key][0].get(field)!=new[key][0].get(field) for field in ('video_id','time_s')):
             changes.append(i)
     page.save('comparison.jpg',quality=93)
     if changes:
