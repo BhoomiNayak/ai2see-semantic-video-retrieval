@@ -1,5 +1,6 @@
 import re
 from temporal import constraints
+from evidence import refine
 from time import perf_counter
 import numpy as np
 from main import read, save, unit, MODEL, REV
@@ -11,6 +12,10 @@ def search(args, model, proc):
     vectors = np.load(args.index / "vectors.npy", allow_pickle=False)
     if (meta["model"], meta["revision"]) != (MODEL, REV) or len(rows) != len(vectors):
         raise ValueError("Index does not match encoder or metadata")
+    regions = np.load(args.index / "regions.npy", allow_pickle=False)
+    people = [[np.asarray(p) for p in frame] for frame in read(args.index/"poses.json")]
+    if len(people) != len(rows) or len(regions) != len(rows):
+        raise ValueError("Detail index is incomplete")
     queries = read(args.queries)
 
     def encode(texts):
@@ -30,6 +35,7 @@ def search(args, model, proc):
             target, allowed = match
             print("Motion candidates:", int(allowed.sum()))
             scores = np.where(allowed, vectors @ encode([target])[0], -np.inf)
+        scores = refine(text,scores,meta,regions,people,encode)
         i = int(scores.argmax())
         video, t = rows[i]
         answers.append(dict(id=q["id"], status="FOUND", video_id=video,

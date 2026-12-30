@@ -18,3 +18,12 @@ for a in answers:
     assert any(v == a["video_id"] and abs(t-a["time_s"]) < 1e-6 for v,t in rows)
     assert np.isfinite(a["score"])
 print("Passed: normalization, row count, IDs, output schema, and timestamp membership.")
+
+# Validate the alignment of detail features with the scene index.
+regions = np.load("index/regions.npy", mmap_mode="r")
+poses = load("index/poses.json")
+assert regions.shape == (len(rows), 6, x.shape[1])
+assert len(poses) == len(rows)
+assert np.allclose(np.linalg.norm(regions,axis=2),1,atol=1e-5)
+assert all(np.asarray(p).shape == (17,3) for frame in poses for p in frame)
+print("Passed: per-frame tile embeddings and COCO keypoint dimensions.")

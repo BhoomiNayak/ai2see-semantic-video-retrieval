@@ -1,4 +1,4 @@
-# Stage 1 | Find the moment
+# Stage 2 | Search for details
 
 Use Python 3.11 and a virtual environment. Install the PyTorch build appropriate for your platform, then run the commands below. The first run downloads OpenAI CLIP ViT-B/16 from Hugging Face. Model revision 57c216476eefef5ab752ec549e440a49ae4ae5f3. The local run used the same files in weights/ on an RTX 4050 Laptop (6 GB), PyTorch 2.5.1+cu121, CUDA FP16 inference and FP32 normalization. CPU uses FP32.
 
@@ -7,10 +7,18 @@ Use Python 3.11 and a virtual environment. Install the PyTorch build appropriate
     python main.py search --index index --queries queries.json --out answers.json
     python verify.py
     python contact.py videos answers.json contact_sheet.jpg
+    python -m unittest discover -v
+    python compare.py
 
-Supply MP4s named by clip ID. Search reads only the saved vectors, metadata, model and queries. The last two commands check the default paths and regenerate the review image from the local videos. Keep footage and model files out of Git. See CREDIT.txt for MEVA attribution, including the source of the frames in the contact sheet.
+Supply MP4s named by clip ID. Search reads only the saved vectors, metadata, model and queries. Use the supplied four clips together. The comparison uses the included query IDs and frozen results. The two main commands also accept other paths, IDs and texts. Keep footage and model files out of Git. See CREDIT.txt and CREDIT_stage2.txt for MEVA attribution, including the source of the frames in the contact sheet.
 
-## Design
+## Reproducing the comparison
+
+The baseline folder contains the unchanged Stage 1 predictions on all four clips, full-frame contact sheet, commit ID and manual review. To reproduce the baseline, check out that revision in another folder and run the same index and search commands with the four clips and combined queries. Use a separate index folder for each revision. The Stage 2 CLI reads additional regional embeddings and pose information. Rebuild older indexes.
+
+See EXPERIMENTS.md for results, costs and limitations. The earlier two-video measurements below describe the original checkpoint only.
+
+## Stage 1 design
 
 Decode sequentially with PyAV. At each half-second mark take the first available frame, using its presentation timestamp relative to the first displayed frame. This samples 240 of 3,600 source frames, enough for several views of multi-second actions. Sub-half-second events can be missed. Use --fps to change the rate. Standard CLIP center cropping can lose objects near either edge. The optional --pad index flag preserves the full view at lower effective detail.
 

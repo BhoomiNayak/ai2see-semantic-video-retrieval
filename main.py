@@ -59,6 +59,8 @@ def build(args, model, proc):
         raise RuntimeError("Detector must run offline")
     start = time.perf_counter()
     detector = YOLO("weights/yolo11s.pt")
+    from details import Details
+    details = Details()
     detections = []
     rows, batch, blocks = [], [], []
     def flush():
@@ -73,7 +75,9 @@ def build(args, model, proc):
         views = [ImageOps.pad(im, (224,224), color=(123,117,104)) for im in batch] if args.pad else batch
         inputs = proc(images=views, return_tensors="pt").pixel_values.to(DEVICE, dtype=model.dtype)
         blocks.append(unit(model.get_image_features(pixel_values=inputs)))
+        details.add(batch, model, proc)
         batch.clear()
+        print("Indexed",len(rows),flush=True)
 
     for path in sorted(args.videos.iterdir()):
         if path.suffix.lower() != ".mp4":
@@ -92,10 +96,11 @@ def build(args, model, proc):
         raise ValueError("No MP4 frames found")
     args.out.mkdir(parents=True, exist_ok=True)
     np.save(args.out / "vectors.npy", np.concatenate(blocks))
+    details.write(args.out)
     meta = dict(model=MODEL, revision=REV, device=DEVICE, fps=args.fps, pad=args.pad, frames=rows, detections=detections, detector="yolo11s.pt")
     save(args.out / "meta.json", meta)
     print(len(rows), "frames", time.perf_counter()-start, "seconds",
-          sum((args.out / n).stat().st_size for n in ["vectors.npy","meta.json"]), "bytes")
+          sum((args.out / n).stat().st_size for n in ["vectors.npy","meta.json","regions.npy","poses.json"]), "bytes")
 
 
 @torch.inference_mode()
