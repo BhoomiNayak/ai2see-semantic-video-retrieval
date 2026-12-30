@@ -1,0 +1,8 @@
+videos/
+weights/
+index*/
+*.mp4
+*.zip
+__pycache__/
+.env*
+START_HERE.md
